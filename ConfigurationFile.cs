@@ -54,6 +54,7 @@ namespace CraftMeOnce
         public static ConfigEntry<string> hammerExclusions;
         public static ConfigEntry<string> hammerInclusions;
         public static ConfigEntry<HammerMenuMode> hammerMenuMode;
+        public static ConfigEntry<string> hammerPieceNamesExcluded;
         
         public static ConfigFile configFile;
         private static readonly string ConfigFileName = CraftMeOnce.GUID + ".cfg";
@@ -92,6 +93,7 @@ namespace CraftMeOnce
                 hammerExclusions = configFile.Bind("4 - Config Hammer Menu", "Excluded menus", "_HoePieceTable,_CultivatorPieceTable,_FeasterPieceTable", "Comma-separated list of exclusions to not show hint mark in build menus");
                 hammerInclusions = configFile.Bind("4 - Config Hammer Menu", "Included menus", "_HammerPieceTable", "Comma-separated list of inclusions to show hint mark in build menus");
                 hammerMenuMode = configFile.Bind("4 - Config Hammer Menu", "Menu Mode", HammerMenuMode.InclusionList, "Choose which list to use to include/exclude the hint mark in the build menus (default = InclusionList)");
+                hammerPieceNamesExcluded = configFile.Bind("4 - Config Hammer Menu", "Pieces names excluded from hint", "_IH_Tool_Pipette,_IH_Tool_Building pipette,_IH_Tool_Area pipette", "Comma-separated list of piece names which will not have the hint mark regardless the menu mode");
 
                 SetupWatcher();
             }
