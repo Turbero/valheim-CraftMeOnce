@@ -20,6 +20,11 @@ namespace CraftMeOnce
             On,
             Always
         }
+
+        public enum HammerMenuMode
+        {
+            InclusionList, ExclusionList
+        }
         
         public static ConfigEntry<Toggle> modEnabled;
         public static ConfigEntry<Toggle> debug;
@@ -47,6 +52,8 @@ namespace CraftMeOnce
         public static ConfigEntry<Vector2> hammerBtnSize;
         public static ConfigEntry<string> hammerCharacterForNotObtainedItems;
         public static ConfigEntry<string> hammerExclusions;
+        public static ConfigEntry<string> hammerInclusions;
+        public static ConfigEntry<HammerMenuMode> hammerMenuMode;
         
         public static ConfigFile configFile;
         private static readonly string ConfigFileName = CraftMeOnce.GUID + ".cfg";
@@ -83,6 +90,9 @@ namespace CraftMeOnce
                 hammerBtnSize = configFile.Bind("4 - Config Hammer Menu", "Button Size", new Vector2(32, 32), "Width/Height of the hint button (default: x=29, y=29)");
                 hammerCharacterForNotObtainedItems = configFile.Bind("4 - Config Hammer Menu", "Character for Not Obtained Items", "!", "Character to show the item has never been placed (default = '!')");
                 hammerExclusions = configFile.Bind("4 - Config Hammer Menu", "Excluded menus", "_HoePieceTable,_CultivatorPieceTable,_FeasterPieceTable", "Comma-separated list of exclusions to not show hint mark in build menus");
+                hammerInclusions = configFile.Bind("4 - Config Hammer Menu", "Included menus", "_HammerPieceTable", "Comma-separated list of inclusions to show hint mark in build menus");
+                hammerMenuMode = configFile.Bind("4 - Config Hammer Menu", "Menu Mode", HammerMenuMode.InclusionList, "Choose which list to use to include/exclude the hint mark in the build menus (default = InclusionList)");
+
                 SetupWatcher();
             }
         }

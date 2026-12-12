@@ -45,8 +45,7 @@ namespace CraftMeOnce
                 Logger.Log("hintMarkInBuildPiece created for " + pieceName);
             }
 
-            if (ConfigurationFile.hammerHintMode.Value == ConfigurationFile.HintMode.Off ||
-                ConfigurationFile.hammerExclusions.Value.Contains(((PieceTable)GameManager.GetPrivateValue(buildUi, "m_currentBuildTool")).name)) {
+            if (ConfigurationFile.hammerHintMode.Value == ConfigurationFile.HintMode.Off || hideHintWithActiveList(buildUi)) {
                 hintMarkInBuildPiece.GetComponent<TextMeshProUGUI>().text = "";
                 return;
             }
@@ -57,7 +56,14 @@ namespace CraftMeOnce
                 ? "" 
                 : "<color=yellow>" + ConfigurationFile.hammerCharacterForNotObtainedItems.Value + "</color>";
         }
-        
+
+        private static bool hideHintWithActiveList(BuildUi buildUi)
+        {
+            if (ConfigurationFile.hammerMenuMode.Value == ConfigurationFile.HammerMenuMode.ExclusionList)
+                return ConfigurationFile.hammerExclusions.Value.Contains(((PieceTable)GameManager.GetPrivateValue(buildUi, "m_currentBuildTool")).name);
+            return !ConfigurationFile.hammerInclusions.Value.Contains(((PieceTable)GameManager.GetPrivateValue(buildUi, "m_currentBuildTool")).name);
+        }
+
         private static void createHammerHintButton()
         {
             Transform copyButton = InventoryGui.instance.m_skillsDialog.transform.Find("SkillsFrame/Closebutton");
