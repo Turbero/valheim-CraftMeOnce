@@ -1,5 +1,13 @@
 ### CHANGELOG
 
+## 1.2.2
+
+* Reworked option to hide hint mark in other build menus than the vanilla hammer:
+  * Added config option to use new inclusion list or existing exclusion list where the hint mark will be shown (default = InclusionList)
+  * Added config option to exclude individual piece names from having the hint mark (from both vanilla and other mods)
+  * New options are preloaded with default values to match the vanilla behaviour. No need to change anything unless you wanna add more menus from other mods
+* Fixed bug with mod enabled option disabled and build ui hints not disappearing
+
 ## 1.2.1
 
 * Added option to hide hint mark in other build menus than the vanilla hammer if wanted. 
