@@ -45,7 +45,8 @@ namespace CraftMeOnce
                 Logger.Log("hintMarkInBuildPiece created for " + pieceName);
             }
 
-            if (ConfigurationFile.hammerHintMode.Value == ConfigurationFile.HintMode.Off || 
+            if (ConfigurationFile.modEnabled.Value == ConfigurationFile.Toggle.Off || 
+                ConfigurationFile.hammerHintMode.Value == ConfigurationFile.HintMode.Off || 
                 ConfigurationFile.hammerPieceNamesExcluded.Value.Contains(pieceName) || //Pieces not applicable
                 hideHintWithActiveList(buildUi)) { //build uis not applicable
                 hintMarkInBuildPiece.GetComponent<TextMeshProUGUI>().text = "";
