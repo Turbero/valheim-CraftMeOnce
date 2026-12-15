@@ -10,7 +10,9 @@ In addition, you can also repair all items in one click at workstations.
 
 ## Usage instructions
 
-Open any workstation and then check the recipes list, or talk to vendors. They will have a yellow "!" in the list if you haven't crafted/bought at least once yet.
+In a workstation's Craft tab, a yellow "!" marks an item your character has never obtained. A light grey "!" marks an item your character has obtained but has no personal craft on record for. The mark disappears once your character crafts it. Craft Me Once uses Valheim's saved crafting statistics, so crafts already recorded for an existing character count.
+
+At vendors, a yellow "!" marks an item your character has never obtained.
 
 ![](https://i.imgur.com/D23mRzI.jpeg)
 

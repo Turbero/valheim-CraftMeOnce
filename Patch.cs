@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -24,12 +23,10 @@ namespace CraftMeOnce
             HintButtonPatch.updateHintButton(__instance);
             if (ConfigurationFile.hintMode.Value == ConfigurationFile.HintMode.Off) return;
             
-            if (Player.m_localPlayer == null) return;
-            if (Player.m_localPlayer.GetCurrentCraftingStation() == null) return;
-            
             Player player = Player.m_localPlayer;
-            if (player == null) return;
-                
+            if (player == null || player.GetCurrentCraftingStation() == null) return;
+
+            var craftedItems = __instance.InCraftTab() ? GetCraftedItems() : null;
             Transform listRoot = __instance.transform.Find("root/Crafting/RecipeList/Recipes/ListRoot");
             int childrenCount = listRoot.childCount;
 
@@ -44,12 +41,44 @@ namespace CraftMeOnce
                 {
                     bool known = player.IsKnownMaterial(recipeKey);
                     Logger.Log("found itemRecipeKeyValue: "+ translatedText + " - "+ recipeKey + " - IsKnownMaterial: "+known);
-                    if (!known && ConfigurationFile.hintMode.Value != ConfigurationFile.HintMode.Off)
-                        translatedText.text = "<color=yellow>" + ConfigurationFile.characterForNotCraftedItems.Value + "</color> " + Localization.instance.Localize(translatedText.text);
-                    else
-                        translatedText.text = Localization.instance.Localize(translatedText.text);
+                    string itemName = Localization.instance.Localize(translatedText.text);
+                    if (!known)
+                        itemName = "<color=yellow>" + ConfigurationFile.characterForNotCraftedItems.Value + "</color> " + itemName;
+                    else if (craftedItems != null && !craftedItems.ContainsKey(recipeKey))
+                        itemName = "<color=#CCCCCC>" + ConfigurationFile.characterForNotCraftedItems.Value + "</color> " + itemName;
+
+                    translatedText.text = itemName;
                 }
             }
+        }
+
+        internal static Dictionary<string, float> GetCraftedItems()
+        {
+            return Game.instance?.GetPlayerProfile()?.m_playerStats[(int)DifficultyRequirement.Any].m_itemCraftStats;
+        }
+    }
+
+    [HarmonyPatch(typeof(InventoryGui), "DoCrafting")]
+    public static class RefreshFirstCraftHintPatch
+    {
+        static void Prefix(Player player, Recipe ___m_craftRecipe, ItemDrop.ItemData ___m_craftUpgradeItem, out string __state)
+        {
+            __state = null;
+            if (ConfigurationFile.modEnabled.Value == ConfigurationFile.Toggle.Off ||
+                ConfigurationFile.hintMode.Value == ConfigurationFile.HintMode.Off ||
+                player.GetCurrentCraftingStation() == null || ___m_craftRecipe == null || ___m_craftUpgradeItem != null)
+                return;
+
+            string recipeKey = ___m_craftRecipe.m_item.m_itemData.m_shared.m_name;
+            if (UpdateCraftingPanelPatch.GetCraftedItems()?.ContainsKey(recipeKey) == false)
+                __state = recipeKey;
+        }
+
+        static void Postfix(InventoryGui __instance, string __state)
+        {
+            // Valheim rebuilds the recipe list before recording the craft in the profile.
+            if (__state != null && UpdateCraftingPanelPatch.GetCraftedItems()?.ContainsKey(__state) == true)
+                GameManager.CallPrivateMethod(__instance, "UpdateCraftingPanel", args: new object[] { false });
         }
     }
 
