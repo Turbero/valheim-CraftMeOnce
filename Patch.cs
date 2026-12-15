@@ -45,7 +45,7 @@ namespace CraftMeOnce
                     if (!known)
                         itemName = "<color=yellow>" + ConfigurationFile.characterForNotCraftedItems.Value + "</color> " + itemName;
                     else if (craftedItems != null && !craftedItems.ContainsKey(recipeKey))
-                        itemName = "<color=#CCCCCC>" + ConfigurationFile.characterForNotCraftedItems.Value + "</color> " + itemName;
+                        itemName = "<color=" + GameManager.LightGreyHintColor + ">" + ConfigurationFile.characterForNotCraftedItems.Value + "</color> " + itemName;
 
                     translatedText.text = itemName;
                 }

@@ -14,6 +14,8 @@ In a workstation's Craft tab, a yellow "!" marks an item your character has neve
 
 At vendors, a yellow "!" marks an item your character has never obtained.
 
+In the hammer menu, a yellow "!" marks an undiscovered piece and a light grey "!" marks a discovered piece your character has yet to build. The mark disappears after you place the piece. Crafting stations use Valheim's saved station discoveries. Other pieces are recorded for your character when you come within four metres of them after installing this feature.
+
 ![](https://i.imgur.com/D23mRzI.jpeg)
 
 ![](https://i.imgur.com/Pz02jcA.jpeg)

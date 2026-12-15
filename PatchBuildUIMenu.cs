@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -53,11 +54,17 @@ namespace CraftMeOnce
                 return;
             }
 
-            bool hasPieceEverBeenCrafted = GameManager.HasPieceEverBeenCrafted(pieceInfo.m_name);
-            Logger.Log("pieceName "+pieceName+" ever crafted? "+hasPieceEverBeenCrafted);
-            hintMarkInBuildPiece.GetComponent<TextMeshProUGUI>().text = hasPieceEverBeenCrafted 
-                ? "" 
-                : "<color=yellow>" + ConfigurationFile.hammerCharacterForNotObtainedItems.Value + "</color>";
+            var hint = hintMarkInBuildPiece.GetComponent<TextMeshProUGUI>();
+            if (GameManager.HasPieceEverBeenCrafted(pieceInfo.m_name))
+            {
+                hint.text = "";
+                return;
+            }
+
+            string color = DiscoverBuildPiecesPatch.HasDiscoveredPiece(Player.m_localPlayer, pieceInfo)
+                ? GameManager.LightGreyHintColor
+                : "yellow";
+            hint.text = "<color=" + color + ">" + ConfigurationFile.hammerCharacterForNotObtainedItems.Value + "</color>";
         }
 
         private static bool hideHintWithActiveList(BuildUi buildUi)
@@ -105,18 +112,63 @@ namespace CraftMeOnce
         }
     }
     
+    [HarmonyPatch(typeof(CraftingStation), "UpdateKnownStationsInRange")]
+    public static class DiscoverBuildPiecesPatch
+    {
+        private const float PieceDiscoveryRange = 4f;
+        private const string DiscoveredPieceKeyPrefix = "CraftMeOnce_DiscoveredPiece_";
+        private static readonly List<Piece> nearbyPieces = new List<Piece>();
+        private static readonly AccessTools.FieldRef<Player, Dictionary<string, int>> knownStations =
+            AccessTools.FieldRefAccess<Player, Dictionary<string, int>>("m_knownStations");
+
+        static void Postfix(Player player)
+        {
+            if (ConfigurationFile.modEnabled.Value == ConfigurationFile.Toggle.Off ||
+                player == null || player != Player.m_localPlayer)
+                return;
+
+            nearbyPieces.Clear();
+            Piece.GetAllPiecesInRadius(player.transform.position, PieceDiscoveryRange, nearbyPieces);
+            foreach (Piece piece in nearbyPieces)
+            {
+                if (!piece.m_enabled || piece.m_repairPiece || piece.m_removePiece)
+                    continue;
+
+                string key = GetDiscoveryKey(piece);
+                if (!player.m_customData.ContainsKey(key) &&
+                    piece.TryGetComponent(out ZNetView view) && view.IsValid() &&
+                    piece.GetComponentInChildren<CraftingStation>() == null)
+                    player.m_customData.Add(key, "");
+            }
+            nearbyPieces.Clear();
+        }
+
+        internal static bool HasDiscoveredPiece(Player player, Piece piece)
+        {
+            if (player == null) return false;
+
+            // Use Valheim's saved discovery state and per-station ranges for crafting stations.
+            var station = piece.GetComponentInChildren<CraftingStation>();
+            return station != null
+                ? knownStations(player).ContainsKey(station.m_name)
+                : player.m_customData.ContainsKey(GetDiscoveryKey(piece));
+        }
+
+        private static string GetDiscoveryKey(Piece piece)
+        {
+            return DiscoveredPieceKeyPrefix + Utils.GetPrefabName(piece.gameObject.name);
+        }
+    }
+
     [HarmonyPatch(typeof(Player), "TryPlacePiece")]
     public class TryPlacePiecePatch
     {
-        static void Postfix(Player __instance, Piece piece)
+        static void Postfix(Player __instance, Piece piece, bool __result)
         {
             Logger.Log("TryPlacePiecePatch - Postfix");
             
-            bool hasPieceEverBeenCrafted = GameManager.HasPieceEverBeenCrafted(piece.m_name);
-            if (!hasPieceEverBeenCrafted)
-            {
+            if (__result && __instance == Player.m_localPlayer)
                 GameManager.SetPieceEverBeenCrafted(piece.m_name);
-            }
         }
     }
 }
