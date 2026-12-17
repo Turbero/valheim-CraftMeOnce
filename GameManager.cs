@@ -93,6 +93,20 @@ namespace CraftMeOnce
             if (!cachedFonts.ContainsKey(name))
             {
                 Logger.Log($"Finding {name} font...");
+                // Valheim's inventory UI already uses the game fonts. Searching its texts avoids a
+                // scene-wide FindObjectsOfTypeAll, which can stall a frame for tens of milliseconds.
+                if (InventoryGui.instance != null)
+                {
+                    foreach (TMP_Text text in InventoryGui.instance.GetComponentsInChildren<TMP_Text>(true))
+                    {
+                        if (text.font != null && text.font.name == name)
+                        {
+                            Logger.Log($"{name} font found in inventory UI.");
+                            cachedFonts.Add(name, text.font);
+                            return text.font;
+                        }
+                    }
+                }
                 var allFonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
                 for (var i = 0; i < allFonts.Length; i++)
                 {

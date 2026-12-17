@@ -118,6 +118,9 @@ namespace CraftMeOnce
         private const float PieceDiscoveryRange = 4f;
         private const string DiscoveredPieceKeyPrefix = "CraftMeOnce_DiscoveredPiece_";
         private static readonly List<Piece> nearbyPieces = new List<Piece>();
+        private static readonly Collider[] nearbyColliders = new Collider[512];
+        private static readonly HashSet<Piece> scannedPieces = new HashSet<Piece>();
+        private static int pieceLayerMask;
         private static readonly AccessTools.FieldRef<Player, Dictionary<string, int>> knownStations =
             AccessTools.FieldRefAccess<Player, Dictionary<string, int>>("m_knownStations");
 
@@ -127,20 +130,45 @@ namespace CraftMeOnce
                 player == null || player != Player.m_localPlayer)
                 return;
 
-            nearbyPieces.Clear();
-            Piece.GetAllPiecesInRadius(player.transform.position, PieceDiscoveryRange, nearbyPieces);
-            foreach (Piece piece in nearbyPieces)
-            {
-                if (!piece.m_enabled || piece.m_repairPiece || piece.m_removePiece)
-                    continue;
+            if (pieceLayerMask == 0)
+                pieceLayerMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "piece_nonsolid", "vehicle");
 
-                string key = GetDiscoveryKey(piece);
-                if (!player.m_customData.ContainsKey(key) &&
-                    piece.TryGetComponent(out ZNetView view) && view.IsValid() &&
-                    piece.GetComponentInChildren<CraftingStation>() == null)
-                    player.m_customData.Add(key, "");
+            // A physics query only visits nearby colliders. Piece.GetAllPiecesInRadius walks every
+            // loaded piece, which costs milliseconds per scan in large bases.
+            Vector3 position = player.transform.position;
+            int count = Physics.OverlapSphereNonAlloc(position, PieceDiscoveryRange, nearbyColliders, pieceLayerMask, QueryTriggerInteraction.Collide);
+            if (count < nearbyColliders.Length)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    Piece piece = nearbyColliders[i].GetComponentInParent<Piece>();
+                    nearbyColliders[i] = null;
+                    if (piece != null && scannedPieces.Add(piece))
+                        TryDiscover(player, piece);
+                }
+                scannedPieces.Clear();
+                return;
             }
+
+            // Too many colliders for the buffer: fall back to Valheim's complete scan.
+            System.Array.Clear(nearbyColliders, 0, nearbyColliders.Length);
             nearbyPieces.Clear();
+            Piece.GetAllPiecesInRadius(position, PieceDiscoveryRange, nearbyPieces);
+            foreach (Piece piece in nearbyPieces)
+                TryDiscover(player, piece);
+            nearbyPieces.Clear();
+        }
+
+        private static void TryDiscover(Player player, Piece piece)
+        {
+            if (!piece.m_enabled || piece.m_repairPiece || piece.m_removePiece)
+                return;
+
+            string key = GetDiscoveryKey(piece);
+            if (!player.m_customData.ContainsKey(key) &&
+                piece.TryGetComponent(out ZNetView view) && view.IsValid() &&
+                piece.GetComponentInChildren<CraftingStation>() == null)
+                player.m_customData.Add(key, "");
         }
 
         internal static bool HasDiscoveredPiece(Player player, Piece piece)
